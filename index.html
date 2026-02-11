@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>中2理科3学期学年末試験対策</title>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel (for JSX) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome (Icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap');
+        
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            background-color: #f0f9ff;
+            overscroll-behavior-y: none; /* Pull-to-refresh防止 */
+        }
+
+        /* カードのフリップアニメーション用スタイル */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        
+        /* アニメーション定義 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        
+        /* スクロールバー装飾 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555; 
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // ==========================================
+        // バージョン管理
+        // ==========================================
+        const APP_VERSION = "ver 1.2.1";
+        const APP_TITLE = "中2理科 3学期学年末対策";
+
+        // ==========================================
+        // 問題データ (Database)
+        // ==========================================
+        const RAW_QUESTIONS = [
+            // 1. 地球と宇宙（地学分野）
+            { id: 101, field: 'earth', section: '地球の公転', q: '地球が太陽のまわりを1年で1回回転する運動を何というか？', a: '公転' },
+            { id: 102, field: 'earth', section: '地球の公転', q: '地球の公転の向きは、北極側から見て時計回りか、反時計回りか？', a: '反時計回り' },
+            { id: 103, field: 'earth', section: '地球の公転', q: '地球の地軸は、公転面に対して垂直な方向から約何度傾いているか？', a: '約23.4度' },
+            { id: 104, field: 'earth', section: '地球の公転', q: '公転によって、星座が1日に約1度、1か月で約30度動いて見える天体の見かけの運動を何というか？', a: '年周運動' },
+            { id: 105, field: 'earth', section: '地球の公転', q: '星座が元の位置に戻るのにかかる時間は、24時間よりも約何分短いか？', a: '約4分' },
+            { id: 106, field: 'earth', section: '地球の公転', q: '同じ時刻に見える星の位置は1か月で約30度動くが、これは時間（時刻）に換算すると約何時間の差になるか？', a: '約2時間（2時間早く昇る）' },
+            { id: 107, field: 'earth', section: '地球の公転', q: '北の空の星が、北極星を中心にして回転して見える向きは時計回りか、反時計回りか？', a: '反時計回り' },
+            { id: 108, field: 'earth', section: '地球の公転', q: '天球上の太陽の通り道を何というか？', a: '黄道（こうどう）' },
+            { id: 109, field: 'earth', section: '地球の公転', q: '次の季節に真夜中に南中する代表的な星座は？（春・夏・秋・冬）', a: '春：しし座、夏：さそり座\n秋：ペガスス座、冬：オリオン座' },
+            { id: 110, field: 'earth', section: '地球の公転', q: '日本で太陽の南中高度が夏至に最も高く、冬至に最も低くなるのは、地球が何をしたまま公転しているからか？', a: '地軸を傾けたまま' },
+            
+            // 月と日食・月食
+            { id: 111, field: 'earth', section: '月と日食・月食', q: '月の公転周期（約27.3日）と満ち欠けの周期（約29.5日）がずれているのはなぜか？', a: '月が公転している間に、地球も太陽のまわりを公転しているから' },
+            { id: 112, field: 'earth', section: '月と日食・月食', q: '月が常に地球に同じ面（うさぎの餅つき模様など）を向けているのはなぜか？', a: '月の自転周期と公転周期が同じだから' },
+            { id: 113, field: 'earth', section: '月と日食・月食', q: '月が太陽と同じ方向にあって、地球から見て形が見えない月を何というか？', a: '新月' },
+            { id: 114, field: 'earth', section: '月と日食・月食', q: '夕方、西の空に見えるのは、これから満ちていく月か、欠けていく月か？', a: '満ちていく月（三日月など）' },
+            { id: 115, field: 'earth', section: '月と日食・月食', q: '「日食」のときの天体の並び順は？', a: '太陽 － 月 － 地球' },
+            { id: 116, field: 'earth', section: '月と日食・月食', q: '太陽の直径は月の約400倍あるが、日食の際にほぼ同じ大きさに見えるのはなぜか？', a: '太陽までの距離が月までの距離の約400倍あるから' },
+            { id: 117, field: 'earth', section: '月と日食・月食', q: '皆既日食のときに見られる、太陽のまわりに真珠色に輝く高温のガスの層を何というか？', a: 'コロナ' },
+            { id: 118, field: 'earth', section: '月と日食・月食', q: '月が地球から遠く、太陽を隠しきれずにリング状にはみ出して見える日食を何というか？', a: '金環日食' },
+            { id: 119, field: 'earth', section: '月と日食・月食', q: '「月食」のとき、皆既月食中の月は何色に見えるか？', a: '赤黒い色（赤銅色）' },
+
+            // 惑星の見え方
+            { id: 120, field: 'earth', section: '惑星の見え方', q: '地球よりも内側を公転している金星や水星を何というか？', a: '内惑星' },
+            { id: 121, field: 'earth', section: '惑星の見え方', q: '金星が「明けの明星」として見えるのはどの方角か？', a: '東の空' },
+            { id: 122, field: 'earth', section: '惑星の見え方', q: '金星が「よいの明星」として見えるのはどの方角か？', a: '西の空' },
+            { id: 123, field: 'earth', section: '惑星の見え方', q: '金星を真夜中に見ることができないのはなぜか？', a: '地球から見て太陽に近い方向（または太陽と反対側にこない位置）にあるため' },
+            { id: 124, field: 'earth', section: '惑星の見え方', q: '金星が地球に近づいているとき、見かけの大きさと形はどうなるか？', a: '大きく見え、形は欠けていく（三日月形になる）' },
+            { id: 125, field: 'earth', section: '惑星の見え方', q: '火星などの外惑星は、真夜中に見ることができるか？', a: 'できる（太陽と反対側に来ることができるため）' },
+
+            // 2. 自然と環境（生物分野）
+            // 自然界のつり合い
+            { id: 201, field: 'bio', section: '生態系', q: '生物と、それを取り巻く環境（水・空気・土など）をひとまとめにして何というか？', a: '生態系' },
+            { id: 202, field: 'bio', section: '生態系', q: '生物同士の「食べる・食べられる」という関係を何というか？', a: '食物連鎖' },
+            { id: 203, field: 'bio', section: '生態系', q: '複数の食物連鎖が網の目のように複雑に絡み合った関係を何というか？', a: '食物網' },
+            { id: 204, field: 'bio', section: '生態系', q: '食物網の図で、矢印は「食べる生物」と「食べられる生物」のどちらからどちらへ向かうか？', a: '「食べられる生物」から「食べる生物」へ' },
+            { id: 205, field: 'bio', section: '生態系', q: '光合成によって無機物から有機物をつくり出す植物などの生物を何というか？', a: '生産者' },
+            { id: 206, field: 'bio', section: '生態系', q: '水中の生態系において、植物プランクトンのように生産者の役割をする生物の例は？', a: 'ケイソウ、イカダモなど' },
+            { id: 207, field: 'bio', section: '生態系', q: '生産者がつくった有機物を直接、または間接的に取り入れて生きる動物などを何というか？', a: '消費者' },
+            { id: 208, field: 'bio', section: '生態系', q: '生態ピラミッドにおいて、個体数が最も多いのはどの段階か？', a: '生産者' },
+            { id: 209, field: 'bio', section: '生態系', q: 'ある環境で草食動物が増えると、一時的にそのえさとなる植物の量はどうなるか？', a: '減少する' },
+            { id: 210, field: 'bio', section: '生態系', q: '被食者（例：ウサギ）と捕食者（例：オオヤマネコ）の増減グラフで、先に数が増え始めるのはどちらか？', a: '被食者（食われる方）' },
+            { id: 211, field: 'bio', section: '生態系', q: '食物連鎖を通じて、特定の物質が体内に高濃度に蓄積される現象を何というか？', a: '生物濃縮' },
+            { id: 212, field: 'bio', section: '生態系', q: '生物濃縮で物質の濃度が最も高くなるのは、どの生物か？', a: '食物連鎖の最上位にいる生物' },
+
+            // 物質の循環と微生物
+            { id: 213, field: 'bio', section: '物質循環', q: '生物の死骸やフンなどの有機物を、無機物に分解する働きをする生物を何というか？', a: '分解者' },
+            { id: 214, field: 'bio', section: '物質循環', q: '分解者は、具体的にどのような生物の仲間か？', a: '菌類（カビ・キノコ）、細菌類（バクテリア）' },
+            { id: 215, field: 'bio', section: '物質循環', q: '土の中にいるダンゴムシやミミズ以外の、微小な小動物の例を挙げよ。', a: 'トビムシ、ダニ、カニムシなど' },
+            { id: 216, field: 'bio', section: '物質循環', q: '分解者は、有機物を最終的に何と何に分解するか？', a: '二酸化炭素と水' },
+            { id: 217, field: 'bio', section: '物質循環', q: '炭素の循環で、炭素は「空気中」と「生物の体の中」でそれぞれどんな物質として存在するか？', a: '空気中：二酸化炭素\n体の中：有機物' },
+            { id: 218, field: 'bio', section: '物質循環', q: '植物は、炭素をどのような働きによって体に取り入れるか？', a: '光合成' },
+            { id: 219, field: 'bio', section: '物質循環', q: '全ての生物は、炭素をどのような働きによって空気中に戻しているか？', a: '呼吸' },
+            { id: 220, field: 'bio', section: '物質循環', q: '土の中の微生物の実験で、デンプンがあるかどうかを調べる試薬は何か？', a: 'ヨウ素液' },
+            { id: 221, field: 'bio', section: '物質循環', q: '土の中の微生物の実験で、一方の土を焼いて（加熱して）から使うのはなぜか？', a: '土の中の微生物を死滅させるため' },
+            { id: 222, field: 'bio', section: '物質循環', q: '微生物を含んだ土にデンプン液を混ぜて数日置くと、ヨウ素液の反応はどうなるか？', a: '青紫色に変化しない\n（デンプンが分解されたため）' },
+            
+            // 3. 計算問題完全版（地球と宇宙 全15問）
+            // レベル1：基礎知識
+            { 
+                id: 301, field: 'calc_earth', section: '計算Lv.1', 
+                q: '地球の自転により、星は1時間あたり何度動いて見えますか？', 
+                a: '15度',
+                explanation: '【解説】\n360° ÷ 24時間 = 15°\nこれが「日周運動」の基本スピードです。\n1時間で15°動くことを覚えておこう！'
+            },
+            { 
+                id: 302, field: 'calc_earth', section: '計算Lv.1', 
+                q: '地球の公転により、同じ時刻に見える星の位置は、1か月あたり約何度動いて見えますか？', 
+                a: '約30度',
+                explanation: '【解説】\n360° ÷ 12か月 = 30°\nこれが「年周運動」の基本スピードです。\n1か月で30°動いて見えます。'
+            },
+            { 
+                id: 303, field: 'calc_earth', section: '計算Lv.1', 
+                q: '星が南中する（真南に来る）時刻は、1か月で約何時間早くなりますか？', 
+                a: '約2時間',
+                explanation: '【解説】\n1か月で約30°動くため、時間に換算すると\n30° ÷ 15°(1時間分) ＝ 2時間\n星は1か月で約2時間早く昇り、早く沈みます。'
+            },
+            // レベル2：日周運動
+            { 
+                id: 304, field: 'calc_earth', section: '計算Lv.2', 
+                q: '（基本）ある星が、2月1日の午後10時に南中しました。この星を、同じ2月1日の午後11時（1時間後）に見ると、真南から西へ何度動いていますか？', 
+                a: '西へ15度',
+                explanation: '【解説】\n同じ日の時刻の変化なので「日周運動」です。\n経過時間は1時間。\n1時間 × 15° ＝ 15°\n答え：西へ15度'
+            },
+            { 
+                id: 305, field: 'calc_earth', section: '計算Lv.2', 
+                q: '（時間の経過）ある星が、2月1日の午後8時に南中しました。この星を、同じ2月1日の午後11時（3時間後）に見ると、真南から西へ何度動いていますか？', 
+                a: '西へ45度',
+                explanation: '【解説】\n午後8時から午後11時まで、3時間が経過しています。\n3時間 × 15° ＝ 45°\n答え：西へ45度'
+            },
+            { 
+                id: 306, field: 'calc_earth', section: '計算Lv.2', 
+                q: '（時間を戻す）ある星が、2月1日の午後10時に南中しました。この星が、真南に来る2時間前の午後8時には、真南から見て東・西のどちらに約何度ずれた位置にありましたか？', 
+                a: '東へ30度',
+                explanation: '【解説】\n南中する前（2時間前）なので、星はまだ東側にいます。\n2時間 × 15° ＝ 30°\n答え：東へ30度'
+            },
+            { 
+                id: 307, field: 'calc_earth', section: '計算Lv.2', 
+                q: '（角度から時間を求める）ある星を観察したところ、南中してから西へ60度動いていました。南中してから何時間が経過していますか？', 
+                a: '4時間後',
+                explanation: '【解説】\n1時間で15°動くので、\n60° ÷ 15° ＝ 4時間\n答え：4時間後'
+            },
+            // レベル3：年周運動
+            { 
+                id: 308, field: 'calc_earth', section: '計算Lv.3', 
+                q: '（基本：未来の位置）ある星が、2月1日の午後10時に南中しました。この星を、1か月後の3月1日の午後10時（同じ時刻）に見ると、真南から西へ約何度動いていますか？', 
+                a: '西へ約30度',
+                explanation: '【解説】\n同じ時刻に見える星は、地球の公転により1か月で約30°西へ動きます。\n答え：西へ約30度'
+            },
+            { 
+                id: 309, field: 'calc_earth', section: '計算Lv.3', 
+                q: '（3か月後の位置）ある星が、2月1日の午後9時に南中しました。この星を、3か月後の5月1日の午後9時（同じ時刻）に見ると、真南から西へ約何度動いていますか？', 
+                a: '西へ約90度',
+                explanation: '【解説】\n2月→3月→4月→5月と、3か月経過しています。\n3か月 × 30° ＝ 90°\n答え：西へ約90度'
+            },
+            { 
+                id: 310, field: 'calc_earth', section: '計算Lv.3', 
+                q: '（過去の位置）ある星が、2月1日の午後9時に南中しました。この星を、1か月前の1月1日の午後9時（同じ時刻）に見たときは、真南から見て東・西のどちらに約何度ずれた位置にありましたか？', 
+                a: '東へ約30度',
+                explanation: '【解説】\n1か月前なので、時間を巻き戻します。\n星は公転によって西へ動いていくので、過去に戻ると逆に「東」にいます。\n答え：東へ約30度'
+            },
+            { 
+                id: 311, field: 'calc_earth', section: '計算Lv.3', 
+                q: '（基本：南中時刻の変化）ある星が、2月1日の午後10時に南中しました。この星が、1か月後の3月1日に南中する時刻は何時ですか？', 
+                a: '午後8時',
+                explanation: '【解説】\n南中時刻は1か月で2時間早くなります。\n午後10時 － 2時間 ＝ 午後8時\n日付が進むと、同じ位置に見える時刻は早くなります。'
+            },
+            // レベル4：組み合わせ問題
+            { 
+                id: 312, field: 'calc_earth', section: '計算Lv.4', 
+                q: '（重要な法則）ある星が、2月1日の午後10時に南中しました。 1か月後の3月1日の午後8時（2時間早い時刻）には、どの方角に見えますか？', 
+                a: '南（真南）',
+                explanation: '【解説】\n★重要テクニック\n「1か月後の2時間前」は同じ位置に見える！\n星の位置は1か月で30°西へ進みますが、見る時刻を2時間（30°分）早くすると、星は東へ30°戻った位置に見えます。\n（－30°＋30°＝0）\n答え：南'
+            },
+            { 
+                id: 313, field: 'calc_earth', section: '計算Lv.4', 
+                q: '（標準）ある星が、5月1日の午後8時に南中しました。 1か月後の6月1日の午後9時に見える位置は、真南から西へ約何度動いた位置ですか？', 
+                a: '西へ約45度',
+                explanation: '【解説】\n手順①：6月1日の南中時刻を求める\n　5月（20時）より2時間早い → 「18時」\n手順②：観測時刻との差を見る\n　今は「21時（午後9時）」なので、18時から3時間経過。\n手順③：計算\n　3時間 × 15° ＝ 45°\n答え：西へ約45度'
+            },
+            { 
+                id: 314, field: 'calc_earth', section: '計算Lv.4', 
+                q: '（逆算）オリオン座が12月1日の午前0時に南中しました。 オリオン座が午後10時（22時）に南中するのは、およそ何月1日ですか？', 
+                a: '1月1日',
+                explanation: '【解説】\n午前0時（24時）から午後10時（22時）へ、時刻が「2時間」早くなっています。\n2時間早くなるには「1か月」かかります。\n12月1日の1か月後なので、答えは1月1日です。'
+            },
+            { 
+                id: 315, field: 'calc_earth', section: '計算Lv.4', 
+                q: '（発展）ある星が、3月1日の午後9時に南中しました。 2か月後の5月1日の午後6時に見える位置は、真南から見て東・西のどちらに約何度ずれていますか？', 
+                a: '西へ約15度',
+                explanation: '【解説】\n手順①：5月1日（2か月後）の南中時刻を求める\n　3月（21時）より4時間（2時間×2）早い → 「17時」\n手順②：観測時刻との差を見る\n　今は「18時（午後6時）」なので、17時から1時間経過。\n手順③：計算\n　1時間 × 15° ＝ 15°\n答え：西へ約15度'
+            }
+        ];
+
+        // ==========================================
+        // ユーティリティ関数
+        // ==========================================
+        const shuffleArray = (array) => {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        };
+
+        // ==========================================
+        // コンポーネント
+        // ==========================================
+
+        // --- ヘッダーコンポーネント ---
+        const Header = ({ onHomeClick, title }) => (
+            <div className="fixed top-0 left-0 w-full bg-indigo-600 text-white shadow-md z-50 h-16 flex items-center justify-between px-4">
+                <h1 className="text-xl font-bold flex-1 truncate">{title}</h1>
+                <div className="flex items-center gap-2">
+                    <span className="text-xs bg-indigo-800 px-2 py-1 rounded hidden sm:inline-block">{APP_VERSION}</span>
+                    <button 
+                        onClick={onHomeClick} 
+                        className="bg-white text-indigo-600 px-4 py-2 rounded-lg font-bold shadow hover:bg-indigo-50 transition active:scale-95"
+                    >
+                        <i className="fa-solid fa-house mr-2"></i>HOME
+                    </button>
+                </div>
+            </div>
+        );
+
+        // --- 確認モーダルコンポーネント ---
+        const ConfirmModal = ({ isOpen, onClose, onConfirm }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4 animate-fade-in" onClick={onClose}>
+                    <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl" onClick={e => e.stopPropagation()}>
+                        <h3 className="text-xl font-bold text-gray-800 mb-2">確認</h3>
+                        <p className="text-gray-600 mb-6 font-bold">ホームに戻りますか？<br/>現在の進行状況は失われます。</p>
+                        <div className="grid grid-cols-2 gap-4">
+                            <button 
+                                onClick={onClose}
+                                className="py-3 rounded-xl font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition"
+                            >
+                                キャンセル
+                            </button>
+                            <button 
+                                onClick={onConfirm}
+                                className="py-3 rounded-xl font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-lg"
+                            >
+                                OK
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- ホーム画面 ---
+        const HomeScreen = ({ onSelectCategory }) => {
+            return (
+                <div className="flex flex-col items-center justify-center min-h-screen pt-20 pb-10 px-4 space-y-8 animate-fade-in">
+                    <div className="text-center space-y-2">
+                        <h2 className="text-2xl md:text-4xl font-bold text-gray-800 tracking-wider">中2理科 3学期学年末試験対策（2分野）</h2>
+                        <p className="text-sm text-gray-400">{APP_VERSION}</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-4xl">
+                        {/* 地学ボタン */}
+                        <button 
+                            onClick={() => onSelectCategory('earth')}
+                            className="group relative bg-white border-b-4 border-blue-600 rounded-2xl p-8 shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col items-center"
+                        >
+                            <div className="absolute top-4 right-4 text-blue-100 group-hover:text-blue-200 transition">
+                                <i className="fa-solid fa-earth-americas text-6xl"></i>
+                            </div>
+                            <h3 className="text-3xl font-bold text-blue-600 mb-2">地球と宇宙</h3>
+                            <p className="text-gray-500 font-medium">地学分野</p>
+                            <span className="mt-4 bg-blue-100 text-blue-700 px-4 py-1 rounded-full text-sm font-bold">全25問</span>
+                        </button>
+
+                        {/* 生物ボタン */}
+                        <button 
+                            onClick={() => onSelectCategory('bio')}
+                            className="group relative bg-white border-b-4 border-green-600 rounded-2xl p-8 shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col items-center"
+                        >
+                            <div className="absolute top-4 right-4 text-green-100 group-hover:text-green-200 transition">
+                                <i className="fa-solid fa-leaf text-6xl"></i>
+                            </div>
+                            <h3 className="text-3xl font-bold text-green-600 mb-2">自然と環境</h3>
+                            <p className="text-gray-500 font-medium">生物分野</p>
+                            <span className="mt-4 bg-green-100 text-green-700 px-4 py-1 rounded-full text-sm font-bold">全22問</span>
+                        </button>
+                    </div>
+
+                    {/* 総合・計算ボタンエリア */}
+                    <div className="w-full max-w-4xl space-y-4">
+                        {/* 統合ボタン */}
+                        <button 
+                            onClick={() => onSelectCategory('all')}
+                            className="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white border-b-4 border-indigo-800 rounded-2xl p-6 shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all flex items-center justify-center gap-4"
+                        >
+                            <i className="fa-solid fa-rocket text-3xl"></i>
+                            <div className="text-left">
+                                <h3 className="text-2xl font-bold">総合演習モード</h3>
+                                <p className="text-indigo-100">全分野から出題・実力試しに最適！</p>
+                            </div>
+                        </button>
+
+                        {/* 計算問題ボタン */}
+                        <button 
+                            onClick={() => onSelectCategory('calc_earth')}
+                            className="w-full bg-gradient-to-r from-amber-400 to-orange-500 text-white border-b-4 border-orange-700 rounded-2xl p-6 shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all flex items-center justify-center gap-4"
+                        >
+                            <i className="fa-solid fa-calculator text-3xl"></i>
+                            <div className="text-left">
+                                <h3 className="text-2xl font-bold">計算特訓（地球・宇宙）</h3>
+                                <p className="text-orange-100">全15問・時刻と角度の完全攻略！</p>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 設定画面（順番選択） ---
+        const ConfigScreen = ({ category, onStartQuiz }) => {
+            let categoryName = '';
+            let themeColor = '';
+            
+            switch(category) {
+                case 'earth': 
+                    categoryName = '地球と宇宙'; 
+                    themeColor = 'text-blue-600'; 
+                    break;
+                case 'bio': 
+                    categoryName = '自然と環境'; 
+                    themeColor = 'text-green-600'; 
+                    break;
+                case 'calc_earth': 
+                    categoryName = '地球・宇宙 計算特訓'; 
+                    themeColor = 'text-orange-600'; 
+                    break;
+                default: 
+                    categoryName = '総合演習'; 
+                    themeColor = 'text-indigo-600';
+            }
+
+            return (
+                <div className="flex flex-col items-center justify-center min-h-screen pt-16 px-4 animate-fade-in">
+                    <div className="bg-white rounded-3xl p-8 shadow-xl max-w-lg w-full text-center space-y-8">
+                        <div>
+                            <p className="text-gray-400 font-bold mb-2">選択中の分野</p>
+                            <h2 className={`text-3xl font-bold ${themeColor}`}>{categoryName}</h2>
+                        </div>
+
+                        <div className="space-y-4">
+                            <button 
+                                onClick={() => onStartQuiz('sequential')}
+                                className="w-full bg-gray-50 border-2 border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 text-gray-700 hover:text-indigo-700 rounded-xl p-6 transition-all duration-200 text-xl font-bold flex items-center justify-between group"
+                            >
+                                <div className="flex items-center gap-4">
+                                    <i className="fa-solid fa-list-ol text-2xl group-hover:scale-110 transition"></i>
+                                    <span>順番通り</span>
+                                </div>
+                                <i className="fa-solid fa-chevron-right opacity-30 group-hover:opacity-100"></i>
+                            </button>
+
+                            <button 
+                                onClick={() => onStartQuiz('random')}
+                                className="w-full bg-gray-50 border-2 border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 text-gray-700 hover:text-indigo-700 rounded-xl p-6 transition-all duration-200 text-xl font-bold flex items-center justify-between group"
+                            >
+                                <div className="flex items-center gap-4">
+                                    <i className="fa-solid fa-shuffle text-2xl group-hover:scale-110 transition"></i>
+                                    <span>ランダム</span>
+                                </div>
+                                <i className="fa-solid fa-chevron-right opacity-30 group-hover:opacity-100"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- クイズ画面 ---
+        const QuizScreen = ({ questions, onFinish }) => {
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [isFlipped, setIsFlipped] = useState(false);
+            const [wrongList, setWrongList] = useState([]);
+
+            const currentQ = questions[currentIndex];
+            const progress = ((currentIndex + 1) / questions.length) * 100;
+
+            const handleNext = (isCorrect) => {
+                if (!isCorrect) {
+                    setWrongList([...wrongList, currentQ]);
+                }
+
+                setIsFlipped(false);
+                // アニメーションのために少し待つ
+                setTimeout(() => {
+                    if (currentIndex + 1 < questions.length) {
+                        setCurrentIndex(currentIndex + 1);
+                    } else {
+                        // 最後の問題
+                        const finalWrongList = !isCorrect ? [...wrongList, currentQ] : wrongList;
+                        onFinish(finalWrongList);
+                    }
+                }, 300);
+            };
+
+            // テキストの長さに応じてフォントサイズを調整
+            const getFontSize = (text) => {
+                if (text.length > 60) return 'text-xl md:text-2xl';
+                if (text.length > 30) return 'text-2xl md:text-3xl';
+                return 'text-3xl md:text-5xl';
+            };
+
+            return (
+                <div className="flex flex-col items-center justify-center min-h-screen pt-16 pb-4 px-4 overflow-hidden animate-fade-in">
+                    {/* 進捗バー */}
+                    <div className="w-full max-w-3xl mb-4">
+                        <div className="flex justify-between text-gray-500 font-bold mb-1">
+                            <span>Q. {currentIndex + 1}</span>
+                            <span>{questions.length}問中</span>
+                        </div>
+                        <div className="h-3 w-full bg-gray-200 rounded-full overflow-hidden">
+                            <div 
+                                className="h-full bg-indigo-500 transition-all duration-500 ease-out"
+                                style={{ width: `${progress}%` }}
+                            ></div>
+                        </div>
+                    </div>
+
+                    {/* カードエリア */}
+                    <div className="relative w-full max-w-3xl aspect-[4/5] md:aspect-[16/9] perspective-1000 mb-6">
+                        <div 
+                            className={`relative w-full h-full transition-transform duration-500 transform-style-3d cursor-pointer ${isFlipped ? 'rotate-y-180' : ''}`}
+                            onClick={() => setIsFlipped(!isFlipped)}
+                        >
+                            {/* 表面（問題） */}
+                            <div className="absolute w-full h-full bg-white rounded-3xl shadow-2xl border-b-8 border-gray-200 p-6 md:p-10 flex flex-col items-center justify-center backface-hidden z-10">
+                                <span className="absolute top-6 left-6 bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-sm font-bold">
+                                    {currentQ.section}
+                                </span>
+                                <div className="flex flex-col items-center justify-center h-full">
+                                    <div className="text-indigo-500 font-bold text-xl mb-4">QUESTION</div>
+                                    <p className={`font-bold text-gray-800 text-center leading-relaxed ${getFontSize(currentQ.q)}`}>
+                                        {currentQ.q}
+                                    </p>
+                                    <div className="mt-8 text-gray-400 text-sm animate-bounce">
+                                        <i className="fa-solid fa-hand-pointer mr-2"></i>タップして答えを表示
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* 裏面（答え） */}
+                            <div className="absolute w-full h-full bg-indigo-600 rounded-3xl shadow-2xl border-b-8 border-indigo-800 p-6 md:p-10 flex flex-col items-center backface-hidden rotate-y-180 overflow-y-auto">
+                                <div className="flex flex-col items-center justify-center min-h-full w-full py-4">
+                                    <div className="text-indigo-200 font-bold text-xl mb-2">ANSWER</div>
+                                    <p className={`font-bold text-white text-center leading-relaxed whitespace-pre-wrap ${getFontSize(currentQ.a)}`}>
+                                        {currentQ.a}
+                                    </p>
+                                    
+                                    {/* 解説エリア（解説がある場合のみ表示） */}
+                                    {currentQ.explanation && (
+                                        <div className="mt-6 w-full bg-indigo-700 bg-opacity-50 rounded-xl p-4 text-left border border-indigo-500">
+                                            <p className="text-white text-base md:text-lg font-medium whitespace-pre-wrap leading-relaxed">
+                                                {currentQ.explanation}
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* コントロールボタン */}
+                    <div className={`grid grid-cols-2 gap-4 w-full max-w-3xl transition-opacity duration-300 ${isFlipped ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
+                        <button 
+                            onClick={(e) => { e.stopPropagation(); handleNext(false); }}
+                            className="bg-rose-500 text-white py-4 rounded-xl font-bold text-lg shadow-lg border-b-4 border-rose-700 active:scale-95 active:border-b-0 active:translate-y-1 transition-all"
+                        >
+                            <i className="fa-solid fa-xmark mr-2"></i>まだ
+                        </button>
+                        <button 
+                            onClick={(e) => { e.stopPropagation(); handleNext(true); }}
+                            className="bg-emerald-500 text-white py-4 rounded-xl font-bold text-lg shadow-lg border-b-4 border-emerald-700 active:scale-95 active:border-b-0 active:translate-y-1 transition-all"
+                        >
+                            <i className="fa-regular fa-circle mr-2"></i>覚えた
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 結果画面 ---
+        const ResultScreen = ({ total, wrongList, onRetry, onHome }) => {
+            const correctCount = total - wrongList.length;
+            const score = Math.round((correctCount / total) * 100);
+            
+            // 応援メッセージ
+            let message = "";
+            let messageColor = "";
+            if (score === 100) { message = "完璧！素晴らしい！"; messageColor = "text-emerald-500"; }
+            else if (score >= 80) { message = "その調子！あと少し！"; messageColor = "text-blue-500"; }
+            else { message = "繰り返し復習しよう！"; messageColor = "text-rose-500"; }
+
+            return (
+                <div className="flex flex-col items-center justify-center min-h-screen pt-20 pb-10 px-4 animate-fade-in">
+                    <div className="bg-white rounded-3xl p-8 shadow-2xl max-w-2xl w-full text-center mb-8">
+                        <h2 className="text-2xl font-bold text-gray-400 mb-4">結果発表</h2>
+                        <div className="text-7xl font-bold text-gray-800 mb-2">
+                            {correctCount}<span className="text-3xl text-gray-400">/{total}</span>
+                        </div>
+                        <div className={`text-2xl font-bold mb-8 ${messageColor}`}>{message}</div>
+
+                        {wrongList.length > 0 ? (
+                            <div className="bg-rose-50 rounded-xl p-6 mb-8">
+                                <p className="text-rose-600 font-bold mb-2">
+                                    <i className="fa-solid fa-triangle-exclamation mr-2"></i>
+                                    {wrongList.length}問の「まだ」があります
+                                </p>
+                                <button 
+                                    onClick={onRetry}
+                                    className="w-full bg-rose-500 text-white py-4 rounded-xl font-bold text-xl shadow-md hover:bg-rose-600 transition animate-pulse"
+                                >
+                                    間違えた問題だけリトライ
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="mb-8 p-6 bg-emerald-50 rounded-xl">
+                                <p className="text-emerald-600 font-bold text-xl">
+                                    <i className="fa-solid fa-crown mr-2"></i>
+                                    全問正解達成！
+                                </p>
+                            </div>
+                        )}
+
+                        <div className="grid grid-cols-1 gap-4">
+                            <button 
+                                onClick={onHome}
+                                className="w-full bg-indigo-600 text-white py-4 rounded-xl font-bold shadow hover:bg-indigo-700 transition"
+                            >
+                                最初の画面に戻る
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // ==========================================
+        // メイン App コンポーネント
+        // ==========================================
+        const App = () => {
+            const [currentScreen, setCurrentScreen] = useState('home'); // home, config, quiz, result
+            const [selectedCategory, setSelectedCategory] = useState(null); // earth, bio, all, calc_earth
+            const [quizQuestions, setQuizQuestions] = useState([]);
+            const [wrongQuestions, setWrongQuestions] = useState([]);
+            const [showHomeConfirm, setShowHomeConfirm] = useState(false); // ホーム遷移確認モーダル用
+            
+            // カテゴリ選択時の処理
+            const handleSelectCategory = (category) => {
+                setSelectedCategory(category);
+                setCurrentScreen('config');
+            };
+
+            // クイズ開始処理
+            const handleStartQuiz = (orderMode) => { // sequential, random
+                let targetQuestions = [];
+                
+                if (selectedCategory === 'all') {
+                    targetQuestions = [...RAW_QUESTIONS];
+                } else {
+                    targetQuestions = RAW_QUESTIONS.filter(q => q.field === selectedCategory);
+                }
+
+                if (orderMode === 'random') {
+                    targetQuestions = shuffleArray(targetQuestions);
+                } else {
+                    // ID順にソート
+                    targetQuestions.sort((a, b) => a.id - b.id);
+                }
+
+                setQuizQuestions(targetQuestions);
+                setCurrentScreen('quiz');
+            };
+
+            // クイズ終了処理
+            const handleFinishQuiz = (wrongList) => {
+                setWrongQuestions(wrongList);
+                setCurrentScreen('result');
+            };
+
+            // リトライ処理（間違えた問題のみ）
+            const handleRetry = () => {
+                // 間違えた問題をシャッフルして再出題
+                setQuizQuestions(shuffleArray([...wrongQuestions]));
+                setCurrentScreen('quiz');
+            };
+
+            // ホームに戻る処理（モーダルを開く）
+            const handleHomeClick = () => {
+                setShowHomeConfirm(true);
+            };
+
+            // 実際にホームに戻る
+            const executeGoHome = () => {
+                setCurrentScreen('home');
+                setSelectedCategory(null);
+                setQuizQuestions([]);
+                setWrongQuestions([]);
+                setShowHomeConfirm(false);
+            };
+
+            return (
+                <div className="min-h-screen">
+                    {/* ホーム以外でヘッダー表示 */}
+                    {currentScreen !== 'home' && (
+                        <Header onHomeClick={handleHomeClick} title={APP_TITLE} />
+                    )}
+
+                    {currentScreen === 'home' && (
+                        <HomeScreen onSelectCategory={handleSelectCategory} />
+                    )}
+
+                    {currentScreen === 'config' && (
+                        <ConfigScreen 
+                            category={selectedCategory} 
+                            onStartQuiz={handleStartQuiz} 
+                        />
+                    )}
+
+                    {currentScreen === 'quiz' && (
+                        <QuizScreen 
+                            questions={quizQuestions} 
+                            onFinish={handleFinishQuiz} 
+                        />
+                    )}
+
+                    {currentScreen === 'result' && (
+                        <ResultScreen 
+                            total={quizQuestions.length} 
+                            wrongList={wrongQuestions} 
+                            onRetry={handleRetry} 
+                            onHome={() => {
+                                setCurrentScreen('home');
+                                setSelectedCategory(null);
+                            }}
+                        />
+                    )}
+
+                    {/* ホーム遷移確認モーダル */}
+                    <ConfirmModal 
+                        isOpen={showHomeConfirm}
+                        onClose={() => setShowHomeConfirm(false)}
+                        onConfirm={executeGoHome}
+                    />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
