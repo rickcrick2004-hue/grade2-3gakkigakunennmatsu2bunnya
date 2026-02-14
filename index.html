@@ -66,12 +66,12 @@
     <div id="root"></div>
 
     <script type="text/babel">
-        const { useState, useEffect, useMemo } = React;
+        const { useState, useEffect, useMemo, useRef } = React;
 
         // ==========================================
         // バージョン管理
         // ==========================================
-        const APP_VERSION = "ver 1.2.1";
+        const APP_VERSION = "ver 1.4.0";
         const APP_TITLE = "中2理科 3学期学年末対策";
 
         // ==========================================
@@ -249,17 +249,41 @@
         // コンポーネント
         // ==========================================
 
+        // --- 時計コンポーネント ---
+        const Clock = () => {
+            const [time, setTime] = useState(new Date());
+
+            useEffect(() => {
+                const timerId = setInterval(() => {
+                    setTime(new Date());
+                }, 1000);
+                return () => clearInterval(timerId);
+            }, []);
+
+            // Format: HH:mm:ss
+            const formatTime = (date) => {
+                return date.toLocaleTimeString('ja-JP', { hour12: false });
+            };
+
+            return (
+                <div className="font-mono font-bold text-base md:text-lg text-white bg-indigo-800/50 px-2 py-1 rounded-lg border border-indigo-400/30 shadow-inner tracking-widest min-w-[5.5rem] text-center">
+                    {formatTime(time)}
+                </div>
+            );
+        };
+
         // --- ヘッダーコンポーネント ---
         const Header = ({ onHomeClick, title }) => (
-            <div className="fixed top-0 left-0 w-full bg-indigo-600 text-white shadow-md z-50 h-16 flex items-center justify-between px-4">
-                <h1 className="text-xl font-bold flex-1 truncate">{title}</h1>
-                <div className="flex items-center gap-2">
+            <div className="fixed top-0 left-0 w-full bg-indigo-600 text-white shadow-md z-50 h-16 flex items-center justify-between px-3 md:px-4">
+                <h1 className="text-sm md:text-xl font-bold truncate mr-2 flex-1">{title}</h1>
+                <div className="flex items-center gap-2 md:gap-4 shrink-0">
+                    <Clock />
                     <span className="text-xs bg-indigo-800 px-2 py-1 rounded hidden sm:inline-block">{APP_VERSION}</span>
                     <button 
                         onClick={onHomeClick} 
-                        className="bg-white text-indigo-600 px-4 py-2 rounded-lg font-bold shadow hover:bg-indigo-50 transition active:scale-95"
+                        className="bg-white text-indigo-600 px-3 py-1 md:px-4 md:py-2 rounded-lg font-bold shadow hover:bg-indigo-50 transition active:scale-95 text-sm md:text-base whitespace-nowrap"
                     >
-                        <i className="fa-solid fa-house mr-2"></i>HOME
+                        <i className="fa-solid fa-house md:mr-2"></i><span className="hidden md:inline">HOME</span>
                     </button>
                 </div>
             </div>
@@ -423,9 +447,21 @@
             const [currentIndex, setCurrentIndex] = useState(0);
             const [isFlipped, setIsFlipped] = useState(false);
             const [wrongList, setWrongList] = useState([]);
+            
+            // 経過時間用ステート
+            const [startTime] = useState(Date.now());
+            const [currentTime, setCurrentTime] = useState(Date.now());
+
+            useEffect(() => {
+                const timer = setInterval(() => {
+                    setCurrentTime(Date.now());
+                }, 100); // 100msごとに更新
+                return () => clearInterval(timer);
+            }, []);
 
             const currentQ = questions[currentIndex];
             const progress = ((currentIndex + 1) / questions.length) * 100;
+            const elapsedTime = (currentTime - startTime) / 1000;
 
             const handleNext = (isCorrect) => {
                 if (!isCorrect) {
@@ -440,7 +476,9 @@
                     } else {
                         // 最後の問題
                         const finalWrongList = !isCorrect ? [...wrongList, currentQ] : wrongList;
-                        onFinish(finalWrongList);
+                        // 最終的な時間を計算
+                        const finalTime = (Date.now() - startTime) / 1000;
+                        onFinish(finalWrongList, finalTime);
                     }
                 }, 300);
             };
@@ -453,9 +491,15 @@
             };
 
             return (
-                <div className="flex flex-col items-center justify-center min-h-screen pt-16 pb-4 px-4 overflow-hidden animate-fade-in">
+                <div className="flex flex-col items-center justify-center min-h-screen pt-16 pb-4 px-4 overflow-hidden animate-fade-in relative">
+                    {/* タイマー表示 (左上) */}
+                    <div className="absolute top-20 left-4 bg-gray-800 text-white px-3 py-1 rounded-lg font-mono font-bold shadow-md z-10">
+                        <i className="fa-solid fa-stopwatch mr-2 text-yellow-400"></i>
+                        {elapsedTime.toFixed(1)}s
+                    </div>
+
                     {/* 進捗バー */}
-                    <div className="w-full max-w-3xl mb-4">
+                    <div className="w-full max-w-3xl mb-4 mt-8 md:mt-0">
                         <div className="flex justify-between text-gray-500 font-bold mb-1">
                             <span>Q. {currentIndex + 1}</span>
                             <span>{questions.length}問中</span>
@@ -531,7 +575,7 @@
         };
 
         // --- 結果画面 ---
-        const ResultScreen = ({ total, wrongList, onRetry, onHome }) => {
+        const ResultScreen = ({ total, wrongList, duration, onRetry, onHome }) => {
             const correctCount = total - wrongList.length;
             const score = Math.round((correctCount / total) * 100);
             
@@ -549,6 +593,18 @@
                         <div className="text-7xl font-bold text-gray-800 mb-2">
                             {correctCount}<span className="text-3xl text-gray-400">/{total}</span>
                         </div>
+
+                        {/* タイム表示 */}
+                        <div className="mb-6 flex justify-center">
+                             <div className="bg-gray-100 px-6 py-2 rounded-xl border-2 border-gray-200">
+                                <span className="text-gray-500 font-bold mr-2">クリアタイム</span>
+                                <span className="text-3xl font-mono font-bold text-indigo-600">
+                                    {duration ? duration.toFixed(1) : "0.0"}
+                                </span>
+                                <span className="text-gray-500 text-sm ml-1">秒</span>
+                            </div>
+                        </div>
+
                         <div className={`text-2xl font-bold mb-8 ${messageColor}`}>{message}</div>
 
                         {wrongList.length > 0 ? (
@@ -594,6 +650,7 @@
             const [selectedCategory, setSelectedCategory] = useState(null); // earth, bio, all, calc_earth
             const [quizQuestions, setQuizQuestions] = useState([]);
             const [wrongQuestions, setWrongQuestions] = useState([]);
+            const [quizDuration, setQuizDuration] = useState(0); // かかった時間
             const [showHomeConfirm, setShowHomeConfirm] = useState(false); // ホーム遷移確認モーダル用
             
             // カテゴリ選択時の処理
@@ -624,8 +681,9 @@
             };
 
             // クイズ終了処理
-            const handleFinishQuiz = (wrongList) => {
+            const handleFinishQuiz = (wrongList, duration) => {
                 setWrongQuestions(wrongList);
+                setQuizDuration(duration);
                 setCurrentScreen('result');
             };
 
@@ -647,6 +705,7 @@
                 setSelectedCategory(null);
                 setQuizQuestions([]);
                 setWrongQuestions([]);
+                setQuizDuration(0);
                 setShowHomeConfirm(false);
             };
 
@@ -679,6 +738,7 @@
                         <ResultScreen 
                             total={quizQuestions.length} 
                             wrongList={wrongQuestions} 
+                            duration={quizDuration}
                             onRetry={handleRetry} 
                             onHome={() => {
                                 setCurrentScreen('home');
